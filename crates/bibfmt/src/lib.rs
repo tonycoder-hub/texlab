@@ -150,26 +150,32 @@ impl<'a> Formatter<'a> {
                 let align = self.align.pop().unwrap_or_default();
                 let mut length = align + tokens[0].text().chars().count();
                 for i in 1..tokens.len() {
-                    let previous = &tokens[i - 1];
                     let current = &tokens[i];
-                    let current_length = current.text().chars().count();
-
-                    let insert_space = self.should_insert_space(previous, current);
-                    let space_length = if insert_space { 1 } else { 0 };
-
-                    if length + current_length + space_length > self.options.line_length {
-                        self.output.push('\n');
-                        self.output.push_str(self.indent.as_ref());
-                        for _ in 0..=align - self.options.tab_size {
-                            self.output.push(' ');
+                    if self.should_insert_space(&tokens[i - 1], current) {
+                        // Tokens without whitespace between them form a single word,
+                        // so the line can only be broken where there was whitespace.
+                        let mut word_length = current.text().chars().count();
+                        for pair in tokens[i..].windows(2) {
+                            if self.should_insert_space(&pair[0], &pair[1]) {
+                                break;
+                            }
+                            word_length += pair[1].text().chars().count();
                         }
-                        length = align;
-                    } else if insert_space {
-                        self.output.push(' ');
-                        length += 1;
+
+                        if length + word_length + 1 > self.options.line_length {
+                            self.output.push('\n');
+                            self.output.push_str(self.indent.as_ref());
+                            for _ in 0..=align - self.options.tab_size {
+                                self.output.push(' ');
+                            }
+                            length = align;
+                        } else {
+                            self.output.push(' ');
+                            length += 1;
+                        }
                     }
                     self.output.push_str(current.text());
-                    length += current_length;
+                    length += current.text().chars().count();
                 }
             }
             bibtex::ROOT | bibtex::JUNK => {

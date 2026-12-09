@@ -142,3 +142,15 @@ fn test_preamble() {
         expect![[r#"@preamble{"foo bar baz"}"#]],
     );
 }
+
+#[test]
+fn test_wrap_keeps_words_together() {
+    check(
+        r#"@article{abc123, author = {{LastName}, ReallyReallyReallyReallyReallyReallyLongName and {LLL\"ast}, First},}"#,
+        expect![[r#"
+            @article{abc123,
+                author = {{LastName}, ReallyReallyReallyReallyReallyReallyLongName and
+                          {LLL\"ast}, First},
+            }"#]],
+    );
+}
